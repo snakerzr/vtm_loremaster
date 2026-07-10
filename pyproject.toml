@@ -1,0 +1,53 @@
+[project]
+name = "vtm-loremaster"
+version = "0.1.0"
+description = "Telegram bot for Vampire: The Masquerade V5 rules and lore (multi-agent LangGraph)"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "aiogram>=3.26.0",
+    "httpx-socks>=0.11.0",
+    "langchain>=1.3.0",
+    "langchain-openai>=1.1.11",
+    "langfuse>=4.6.1",
+    "langgraph>=1.1.3",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.13.1",
+    "python-dotenv>=1.2.2",
+    "telegramify-markdown>=1.1.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pre-commit>=4.0.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=1.0.0",
+    "pytest-cov>=6.0.0",
+]
+rag = [
+    "chromadb>=0.6.3",
+    "langchain-community>=0.3.21",
+    "langchain-text-splitters>=0.3.8",
+    "sentence-transformers>=4.1.0",
+]
+parsing = [
+    "beautifulsoup4>=4.14.3",
+    "lxml>=6.0.2",
+    "markdownify>=1.2.2",
+    "playwright>=1.58.0",
+    "requests>=2.32.5",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests", "scripts"]
+exclude = ["data", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "T10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
