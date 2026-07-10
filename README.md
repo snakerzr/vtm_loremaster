@@ -73,17 +73,3 @@ uv run pytest
 # установить хуки (ruff, gitleaks и пр.)
 uv run pre-commit install
 ```
-
-## Архитектура
-
-```mermaid
-flowchart TD
-    TG[Telegram] --> Runner[AgentRunner]
-    Runner --> Graph[LangGraph]
-    Graph --> Router
-    Router --> Experts
-    Experts -->|read_document| KB[data/knowledge_base]
-    Experts --> Blackboard
-    Router --> Synthesizer
-    Synthesizer --> Runner
-```
