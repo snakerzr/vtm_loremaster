@@ -18,5 +18,4 @@ article/
 trash/
 .cursor/
 
-# Local-only LLM proxy (SSH SOCKS); not published
-src/services/_local_proxy.py
+scripts/_run_with_ssh.py

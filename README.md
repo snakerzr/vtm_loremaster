@@ -25,7 +25,10 @@ uv run -m src.main
 | Переменная | Описание |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | Токен Telegram-бота |
-| `OPENROUTER_API_KEY` | API-ключ OpenRouter |
+| `OPENAI_API_KEY` | API-ключ OpenAI-совместимого провайдера (по умолчанию OpenRouter) |
+| `LLM_BASE_URL` | Endpoint (дефолт: `https://openrouter.ai/api/v1`) |
+| `LLM_MODEL` | Модель (дефолт: `google/gemini-3.1-flash-lite-preview`) |
+| `LLM_TEMPERATURE` | Temperature (дефолт: `0.0`) |
 | `LANGFUSE_*` | Ключи и URL Langfuse |
 
 ## Структура
@@ -36,7 +39,6 @@ src/
   tg_bot/      # Telegram handlers
   telemetry/   # OpenRouter → Langfuse usage/cost
   eval/        # Langfuse experiments
-  services/    # LLM factory
 data/
   knowledge_base/   # Markdown KB по доменам
   eval/             # Eval-датасет (JSONL)

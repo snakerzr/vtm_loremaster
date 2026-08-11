@@ -16,10 +16,10 @@ from src.config import config
 logger = logging.getLogger(__name__)
 
 JUDGE_LLM_KWARGS: dict[str, Any] = {
-    "model": "google/gemini-3.1-flash-lite-preview",
-    "base_url": "https://openrouter.ai/api/v1",
-    "api_key": config.OPENROUTER_API_KEY.get_secret_value(),
-    "temperature": 0.0,
+    "model": config.LLM_MODEL,
+    "base_url": config.LLM_BASE_URL,
+    "api_key": config.OPENAI_API_KEY.get_secret_value(),
+    "temperature": config.LLM_TEMPERATURE,
 }
 
 JUDGE_PROMPT_VERSION = "v1"
