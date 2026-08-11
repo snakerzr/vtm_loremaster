@@ -17,3 +17,6 @@ wheels/
 article/
 trash/
 .cursor/
+
+# Local-only LLM proxy (SSH SOCKS); not published
+src/services/_local_proxy.py

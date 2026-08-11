@@ -3,10 +3,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import httpx
-from httpx_socks import AsyncProxyTransport, SyncProxyTransport
 from langchain_openai import ChatOpenAI
-from src.config import config
-from src.services.ssh_tunnel import socks_tunnel
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +24,14 @@ async def httpx_clients(
     timeout: httpx.Timeout,
 ) -> AsyncIterator[tuple[httpx.Client, httpx.AsyncClient]]:
     if proxy_url:
+        try:
+            from httpx_socks import AsyncProxyTransport, SyncProxyTransport
+        except ImportError as exc:
+            raise ImportError(
+                "SOCKS proxy requested but httpx-socks is not installed. "
+                "Install with: uv sync --extra local"
+            ) from exc
+
         async_transport = AsyncProxyTransport.from_url(proxy_url)
         sync_transport = SyncProxyTransport.from_url(proxy_url)
         async with httpx.AsyncClient(
@@ -43,27 +48,21 @@ async def httpx_clients(
 
 @asynccontextmanager
 async def _llm_proxy_url() -> AsyncIterator[str | None]:
-    if config.LLM_PROXY_MODE == "direct":
-        logger.info("LLM proxy mode: direct (no SSH tunnel)")
+    """Optional private overlay: src/services/_local_proxy.py (gitignored)."""
+    try:
+        from src.services._local_proxy import llm_proxy_url as local_llm_proxy_url
+    except ImportError:
+        logger.info("LLM proxy: direct (no local overlay)")
         yield None
         return
 
-    logger.info("LLM proxy mode: ssh")
-    async with socks_tunnel(
-        ssh_host=config.SSH_HOST,
-        ssh_port=config.SSH_PORT,
-        ssh_user=config.SSH_USER,
-        ssh_pkey=config.SSH_PRIVATE_KEY_PATH,
-    ) as proxy_url:
+    async with local_llm_proxy_url() as proxy_url:
         yield proxy_url
 
 
 @asynccontextmanager
 async def get_llm_client(http_timeout_s: float = 120.0, **llm_kwargs):
-    """
-    Возвращает готовый ChatOpenAI.
-    При LLM_PROXY_MODE=ssh поднимает SOCKS-туннель; при direct — прямое соединение.
-    """
+    """Yield a configured ChatOpenAI client (direct, or local overlay proxy if present)."""
     timeout = _http_timeout(http_timeout_s)
 
     async with _llm_proxy_url() as proxy_url:  # noqa: SIM117

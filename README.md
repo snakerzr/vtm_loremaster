@@ -27,14 +27,6 @@ uv run -m src.main
 | `TELEGRAM_BOT_TOKEN` | Токен Telegram-бота |
 | `OPENROUTER_API_KEY` | API-ключ OpenRouter |
 | `LANGFUSE_*` | Ключи и URL Langfuse |
-| `LLM_PROXY_MODE` | `ssh` (по умолчанию) или `direct` |
-| `SSH_*` | Нужны при `LLM_PROXY_MODE=ssh` |
-
-Для локальной разработки без SSH-туннеля:
-
-```env
-LLM_PROXY_MODE=direct
-```
 
 ## Структура
 
@@ -44,7 +36,7 @@ src/
   tg_bot/      # Telegram handlers
   telemetry/   # OpenRouter → Langfuse usage/cost
   eval/        # Langfuse experiments
-  services/    # LLM factory, SSH tunnel
+  services/    # LLM factory
 data/
   knowledge_base/   # Markdown KB по доменам
   eval/             # Eval-датасет (JSONL)
