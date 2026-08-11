@@ -53,10 +53,18 @@ uv run python -m src.eval.upload_dataset
 # Run the agent-graph experiment
 uv run python -m src.eval.run_experiment
 
-# RAG baseline (requires the rag extra)
+# Hybrid RAG baseline (requires the rag extra)
 uv sync --extra rag
 uv run --extra rag python -m src.eval.run_rag_experiment
+
+# Force rebuild of the persisted hybrid index (Chroma + BM25 under data/eval/rag_index/)
+# PowerShell: $env:RAG_FORCE_REBUILD=1
+RAG_FORCE_REBUILD=1 uv run --extra rag python -m src.eval.run_rag_experiment
 ```
+
+The RAG baseline is hybrid retrieval (multilingual-e5 dense + BM25 → RRF →
+cross-encoder rerank) under `src/eval/rag/`. The index persists to
+`data/eval/rag_index/` (gitignored).
 
 ## Tests and pre-commit
 

@@ -16,7 +16,7 @@ from src.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
 
-DATASET = "vtm_loremaster_eval_v2"
+DATASET = "vtm_loremaster_eval"
 CONCURRENCY = 2
 
 LLM_KWARGS = {

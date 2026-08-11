@@ -1,28 +1,25 @@
 """
-RAG baseline: the same Langfuse dataset, with responses generated through
-retrieval and a single LLM call.
+Thin Langfuse runner for the hybrid RAG baseline.
 
 Install dependencies:
   uv sync --extra rag
 
 Run:
   uv run --extra rag python -m src.eval.run_rag_experiment
+
+Rebuild the persisted index:
+  set RAG_FORCE_REBUILD=1  (or pass force_rebuild via env below)
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from datetime import datetime
 
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_community.vectorstores import Chroma
-from langchain_core.documents import Document
-from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langfuse import Langfuse
-from src.agent.knowledge_base import get_kb_index
 from src.config import config
 from src.eval.fact_coverage import (
     JUDGE_LLM_KWARGS,
@@ -30,98 +27,58 @@ from src.eval.fact_coverage import (
     fact_coverage_micro_run_evaluator,
     make_fact_coverage_evaluator,
 )
+from src.eval.rag import build_pipeline
+from src.eval.rag import config as rag_config
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-DATASET = "vtm_loremaster_eval_v2"
+DATASET = "vtm_loremaster_eval"
 CONCURRENCY = 2
-KB_DIR = "data/knowledge_base"
-TOP_K = 6
-CHUNK_SIZE = 800
-CHUNK_OVERLAP = 120
-EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
-
-LLM_KWARGS = {
-    "model": config.LLM_MODEL,
-    "base_url": config.LLM_BASE_URL,
-    "api_key": config.OPENAI_API_KEY.get_secret_value(),
-    "temperature": config.LLM_TEMPERATURE,
-}
-
-RAG_PROMPT = ChatPromptTemplate.from_messages(
-    [
-        (
-            "system",
-            "You are an expert on the rules of Vampire: The Masquerade V5. "
-            "Answer using only the context from the knowledge base. "
-            "If the available information is insufficient, say so explicitly. "
-            "Answer in English.",
-        ),
-        ("human", "Context:\n{context}\n\nQuestion: {question}"),
-    ]
-)
-
-
-def build_vector_store(kb_dir: str) -> Chroma:
-    kb_index = get_kb_index(kb_dir)
-    raw_docs = [
-        Document(
-            page_content=meta.path.read_text(encoding="utf-8"),
-            metadata={"document_id": meta.document_id, "source": meta.relpath},
-        )
-        for meta in kb_index.values()
-    ]
-
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=CHUNK_SIZE,
-        chunk_overlap=CHUNK_OVERLAP,
-    )
-    chunks = splitter.split_documents(raw_docs)
-    logger.info("Indexing KB: %d files → %d chunks", len(raw_docs), len(chunks))
-
-    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
-    return Chroma.from_documents(chunks, embeddings, collection_name="vtm_rag_eval")
-
-
-async def rag_answer(llm, retriever, question: str) -> str:
-    docs = await retriever.ainvoke(question)
-    context = "\n\n---\n\n".join(doc.page_content for doc in docs)
-    chain = RAG_PROMPT | llm
-    response = await chain.ainvoke({"context": context, "question": question})
-    return str(response.content)
 
 
 async def main(langfuse: Langfuse) -> None:
-    vectorstore = build_vector_store(KB_DIR)
-    retriever = vectorstore.as_retriever(search_kwargs={"k": TOP_K})
-    dataset = langfuse.get_dataset(DATASET)
+    force_rebuild = os.environ.get("RAG_FORCE_REBUILD", "").strip() in {"1", "true", "True"}
+    pipeline = build_pipeline(force_rebuild=force_rebuild)
+    logger.info(
+        "RAG pipeline ready: %d chunks, index=%s, force_rebuild=%s",
+        pipeline.index.n_chunks,
+        pipeline.index.index_dir,
+        force_rebuild,
+    )
 
-    llm = ChatOpenAI(**LLM_KWARGS)
+    dataset = langfuse.get_dataset(DATASET)
     judge_llm = ChatOpenAI(**JUDGE_LLM_KWARGS)
     fact_coverage_evaluator = make_fact_coverage_evaluator(judge_llm)
 
     async def agent_task(*, item, **kwargs) -> str:
         logger.info("[%s] RAG: %s...", item.id, item.input[:60])
-        answer = await rag_answer(llm, retriever, item.input)
+        answer = await pipeline.answer(item.input)
         logger.info("[%s] response: %d chars", item.id, len(answer))
         return answer
 
     result = dataset.run_experiment(
-        name="VTM RAG Baseline",
-        run_name=f"rag-{datetime.now().strftime('%y%m%d-%H%M%S')}",
-        description="Classic RAG: Chroma + multilingual-e5 + top-k retrieval",
+        name="VTM Hybrid RAG Baseline",
+        run_name=f"rag-hybrid-{datetime.now().strftime('%y%m%d-%H%M%S')}",
+        description=("Hybrid RAG: E5 dense + BM25 → RRF → cross-encoder rerank → ChatOpenAI"),
         task=agent_task,
         evaluators=[fact_coverage_evaluator],
         composite_evaluator=None,
         run_evaluators=[fact_coverage_micro_run_evaluator],
         max_concurrency=CONCURRENCY,
         metadata={
-            "model": llm.model_name,
-            "approach": "rag",
-            "top_k": TOP_K,
-            "chunk_size": CHUNK_SIZE,
-            "embedding_model": EMBEDDING_MODEL,
+            "model": config.LLM_MODEL,
+            "approach": "hybrid_e5_bm25_rerank",
+            "embedding_model": rag_config.EMBEDDING_MODEL,
+            "reranker_model": rag_config.RERANKER_MODEL,
+            "chunk_size_chars": rag_config.CHUNK_SIZE_CHARS,
+            "chunk_overlap_chars": rag_config.CHUNK_OVERLAP_CHARS,
+            "dense_top_k": rag_config.DENSE_TOP_K,
+            "bm25_top_k": rag_config.BM25_TOP_K,
+            "rrf_k": rag_config.RRF_K,
+            "final_top_k": rag_config.FINAL_TOP_K,
+            "collection_name": rag_config.COLLECTION_NAME,
+            "index_dir": str(rag_config.INDEX_DIR),
             "judge_model": JUDGE_LLM_KWARGS["model"],
             "judge_temperature": JUDGE_LLM_KWARGS["temperature"],
             "judge_prompt_version": JUDGE_PROMPT_VERSION,
