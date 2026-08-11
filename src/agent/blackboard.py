@@ -1,9 +1,9 @@
 """
-Проекция blackboard → строки фактов для роутера, экспертов и синтезатора.
+Projection of blackboard → fact strings for the router, experts, and synthesizer.
 
-На доску узлы графа добавляют только эксперты (срезы с ``type == "expert"``);
-роутер и синтезатор состояние blackboard не трогают.
-Единственное место с правилами фильтрации (что попадает в «сухие факты»).
+Only expert nodes write to the blackboard (slices with ``type == "expert"``);
+the router and synthesizer do not mutate blackboard state.
+This is the only place with filtering rules (what becomes “dry facts”).
 """
 
 from __future__ import annotations
@@ -30,12 +30,12 @@ def _event_score(ev: dict) -> tuple[int, int]:
 
 
 def _prefer_event(new: dict, old: dict) -> bool:
-    """Поздний заход с фактами побеждает пустые; при равном счёте — более новый."""
+    """A later pass with facts beats empty ones; on a tie, prefer the newer event."""
     return _event_score(new) >= _event_score(old)
 
 
 def iter_expert_events(blackboard: list):
-    """(expert_id, event) для каждого события в срезах экспертов."""
+    """Yield (expert_id, event) for each event in expert slices."""
     for item in blackboard:
         if item.get("type") != "expert":
             continue
@@ -46,10 +46,10 @@ def iter_expert_events(blackboard: list):
 
 def _merge_expert_slices(blackboard: list) -> list[tuple[str, list[dict]]]:
     """
-    Схлопывает повторные срезы одного эксперта (цикл Router → expert).
+    Collapse repeated slices from the same expert (Router → expert loop).
 
-    Ключ: (expert_id, document_id) или no_tool_call;
-    остаётся лучший event по has_facts/facts.
+    Key: (expert_id, document_id) or no_tool_call;
+    keep the best event by has_facts/facts score.
     """
     expert_events = iter_expert_events(blackboard)
     merged: dict[_EventKey, dict] = {}
@@ -76,9 +76,9 @@ def _facts_from_expert_events(expert_id: str, events: list[dict]) -> list[str]:
 
         facts_str = "\n".join(f"- {f}" for f in facts)
         if ev.get("no_tool_call"):
-            out.append(f"Ответ от {expert_id}:\n{facts_str}")
+            out.append(f"Answer from {expert_id}:\n{facts_str}")
         elif doc_id := ev.get("document_id"):
-            out.append(f"Факты от {expert_id} (из файла {doc_id}):\n{facts_str}")
+            out.append(f"Facts from {expert_id} (from file {doc_id}):\n{facts_str}")
 
     return out
 
@@ -92,9 +92,9 @@ def facts_from_blackboard(blackboard: list) -> list[str]:
 
 def merge_blackboard_reducer(old_bb: list | None, new_updates: list | None) -> list:
     """
-    Редуктор LangGraph для автоматического слияния срезов экспертов при записи.
-    Гарантирует, что в состоянии графа всегда хранится только актуальный,
-    отфильтрованный по скорингу список срезов без дубликатов.
+    LangGraph reducer that merges expert slices on write.
+    Guarantees the graph state always holds only the current,
+    score-filtered list of slices without duplicates.
     """
     old_bb = old_bb or []
     if not new_updates:

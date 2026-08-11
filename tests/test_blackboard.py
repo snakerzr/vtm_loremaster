@@ -2,7 +2,7 @@ from src.agent.blackboard import facts_from_blackboard, merge_blackboard_reducer
 
 
 def test_merge_repeated_expert_slices_keeps_facts_from_later_pass():
-    """Несколько заходов mechanics_expert: пустой has_facts, затем с фактами."""
+    """Several mechanics_expert passes: empty has_facts, followed by facts."""
     blackboard = [
         {
             "type": "expert",
@@ -33,7 +33,7 @@ def test_merge_repeated_expert_slices_keeps_facts_from_later_pass():
                 {
                     "document_id": "mechanics_predator_type",
                     "has_facts": True,
-                    "facts": ["Атавизм не является типом хищника в VTM V5."],
+                    "facts": ["Atavism is not a Predator Type in VTM V5."],
                 }
             ],
         },
@@ -42,7 +42,7 @@ def test_merge_repeated_expert_slices_keeps_facts_from_later_pass():
     facts = facts_from_blackboard(blackboard)
     assert len(facts) == 1
     assert "mechanics_predator_type" in facts[0]
-    assert "Атавизм" in facts[0]
+    assert "Atavism" in facts[0]
 
 
 def test_empty_blackboard():
@@ -63,11 +63,11 @@ def test_skips_has_facts_without_fact_lines():
 
 
 def test_merge_blackboard_reducer():
-    # Начинаем с пустого состояния
+    # Start with an empty state
     state = merge_blackboard_reducer(None, [])
     assert state == []
 
-    # Добавляем первый срез
+    # Add the first slice
     slice_1 = [
         {
             "type": "expert",
@@ -79,7 +79,7 @@ def test_merge_blackboard_reducer():
     assert len(state) == 1
     assert state[0]["events"][0]["facts"] == []
 
-    # Добавляем второй срез (тот же файл, но с большим количеством фактов)
+    # Add the second slice (the same file, but with more facts)
     slice_2 = [
         {
             "type": "expert",
@@ -88,15 +88,15 @@ def test_merge_blackboard_reducer():
                 {
                     "document_id": "celerity",
                     "has_facts": True,
-                    "facts": ["Blink требует Rouse Check."],
+                    "facts": ["Blink requires a Rouse Check."],
                 }
             ],
         }
     ]
     state = merge_blackboard_reducer(state, slice_2)
-    # Редуктор должен был схлопнуть и оставить только лучший вариант
+    # The reducer should merge the slices and keep only the best version
     assert len(state) == 1
     assert state[0]["expert_id"] == "disciplines_expert"
     assert len(state[0]["events"]) == 1
     assert state[0]["events"][0]["document_id"] == "celerity"
-    assert state[0]["events"][0]["facts"] == ["Blink требует Rouse Check."]
+    assert state[0]["events"][0]["facts"] == ["Blink requires a Rouse Check."]

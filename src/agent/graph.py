@@ -29,7 +29,7 @@ LLM_NODE_RETRY = RetryPolicy(
 
 
 def make_route_to_next(expert_ids: list[str]):
-    """Условное ребро после Роутера: валидные эксперты или Synthesizer."""
+    """Conditional edge after the Router: valid experts or Synthesizer."""
 
     def route_to_next(state: VTMState):
         next_agents = state.get("next_agents", [])
@@ -47,7 +47,7 @@ def make_route_to_next(expert_ids: list[str]):
 
 
 def build_vtm_graph(knowledge_base_dir: str = DEFAULT_KB_DIR):
-    """Собирает граф LangGraph, соединяя Роутер, Синтезатор и всех Экспертов."""
+    """Build the LangGraph graph wiring Router, Synthesizer, and all Experts."""
 
     graph = StateGraph(VTMState)
 

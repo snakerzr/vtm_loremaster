@@ -1,4 +1,4 @@
-"""Тесты отправки в Telegram: отступы между абзацами и разбиение длинных сообщений."""
+"""Telegram sending tests: paragraph spacing and splitting long messages."""
 
 from aiogram.enums import ParseMode
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -24,13 +24,13 @@ def _markup() -> InlineKeyboardMarkup:
 
 def test_inject_adds_comment_between_paragraphs():
     assert (
-        inject_paragraph_spacing_comments("Абзац один.\n\nАбзац два.")
-        == "Абзац один.\n\n<!-- -->\n\nАбзац два."
+        inject_paragraph_spacing_comments("Paragraph one.\n\nParagraph two.")
+        == "Paragraph one.\n\n<!-- -->\n\nParagraph two."
     )
 
 
 def test_inject_does_not_touch_fenced_code():
-    text = "До кода.\n\n```python\na = 1\n\nb = 2\n```\n\nПосле кода."
+    text = "Before code.\n\n```python\na = 1\n\nb = 2\n```\n\nAfter code."
     result = inject_paragraph_spacing_comments(text)
     assert "```python\na = 1\n\nb = 2\n```" in result
     assert result.count("<!-- -->") == 2
@@ -44,7 +44,7 @@ async def test_empty_text_sends_nothing():
 
 async def test_short_text_sent_as_single_message_with_markup():
     message = FakeMessage()
-    await send_text_chunks(message, "Короткий ответ.", reply_markup=_markup())
+    await send_text_chunks(message, "Short answer.", reply_markup=_markup())
 
     assert len(message.sent) == 1
     assert message.sent[0]["parse_mode"] == ParseMode.MARKDOWN_V2
@@ -53,7 +53,7 @@ async def test_short_text_sent_as_single_message_with_markup():
 
 async def test_long_text_is_split_and_markup_only_on_last_part():
     message = FakeMessage()
-    long_text = "\n\n".join(f"Абзац номер {i}. " + "слово " * 120 for i in range(12))
+    long_text = "\n\n".join(f"Paragraph number {i}. " + "word " * 120 for i in range(12))
     await send_text_chunks(message, long_text, reply_markup=_markup())
 
     assert len(message.sent) > 1

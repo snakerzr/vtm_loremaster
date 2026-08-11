@@ -1,8 +1,8 @@
 """
-База знаний на диске: индекс документов и разбор markdown с YAML frontmatter.
+On-disk knowledge base: document index and markdown with YAML frontmatter.
 
-Контракт document_id (``{folder}_{normalized_stem}``) — сквозной ключ между
-файловой системой, enum read_document, событиями blackboard и блоком источников.
+The document_id contract (``{folder}_{normalized_stem}``) is the shared key across
+the filesystem, the read_document enum, blackboard events, and the sources block.
 """
 
 from __future__ import annotations
@@ -27,10 +27,10 @@ KbIndex = dict[str, KbDocument]
 
 def parse_md_frontmatter(filepath: str) -> dict[str, Any]:
     """
-    Читает .md с YAML frontmatter (блок между ``---``).
+    Read a .md file with YAML frontmatter (a block between ``---``).
 
-    Возвращает поля frontmatter; тело после второго ``---`` — в ключе ``system_prompt``.
-    Без frontmatter весь файл попадает в ``system_prompt``.
+    Returns frontmatter fields; the body after the second ``---`` goes into
+    ``system_prompt``. Without frontmatter, the entire file becomes ``system_prompt``.
     """
     with open(filepath, encoding="utf-8") as f:
         content = f.read()
@@ -49,7 +49,7 @@ def parse_md_frontmatter(filepath: str) -> dict[str, Any]:
             return frontmatter
 
         except yaml.YAMLError as e:
-            logger.error("Ошибка парсинга YAML в %s: %s", filepath, e)
+            logger.error("YAML parse error in %s: %s", filepath, e)
 
     return {"system_prompt": content}
 
@@ -59,12 +59,12 @@ def _normalize_stem(stem: str) -> str:
 
 
 def make_document_id(folder: str, stem: str) -> str:
-    """Контракт id: ``{папка}_{stem}`` с нормализацией stem (lower, пробелы → _)."""
+    """Id contract: ``{folder}_{stem}`` with stem normalization (lower, spaces → _)."""
     return f"{folder}_{_normalize_stem(stem)}"
 
 
 def iter_kb_folders(kb_root: Path) -> Iterator[Path]:
-    """Подпапки первого уровня KB в детерминированном порядке."""
+    """First-level KB subfolders in deterministic order."""
     if not kb_root.is_dir():
         return
     kb_resolved = kb_root.resolve()
@@ -77,7 +77,7 @@ def iter_kb_documents(
     kb_root: Path,
 ) -> Iterator[tuple[str, Path, str]]:
     """
-    Обход KB: подпапки первого уровня, ``*.md`` кроме ``agent.md``.
+    Walk the KB: first-level subfolders, ``*.md`` except ``agent.md``.
 
     Yields:
         (document_id, resolved_path, folder_name)
@@ -92,16 +92,16 @@ def iter_kb_documents(
 
 def build_kb_index(knowledge_base_dir: str | Path) -> KbIndex:
     """
-    Собирает индекс с диска без кэша.
+    Build an index from disk without caching.
 
     Raises:
-        ValueError: два файла дают один document_id после нормализации.
+        ValueError: two files produce the same document_id after normalization.
     """
     kb_root = Path(knowledge_base_dir).resolve()
     index: KbIndex = {}
     for doc_id, path, folder in iter_kb_documents(kb_root):
         if doc_id in index:
-            raise ValueError(f"document_id collision: {doc_id!r} — {index[doc_id].path} и {path}")
+            raise ValueError(f"document_id collision: {doc_id!r} — {index[doc_id].path} and {path}")
         index[doc_id] = KbDocument(
             document_id=doc_id,
             path=path,
@@ -113,5 +113,5 @@ def build_kb_index(knowledge_base_dir: str | Path) -> KbIndex:
 
 @lru_cache
 def get_kb_index(knowledge_base_dir: str = DEFAULT_KB_DIR) -> KbIndex:
-    """Кэшированный индекс на время процесса; ключ — путь к knowledge base."""
+    """Process-lifetime cached index; key is the knowledge-base path."""
     return build_kb_index(knowledge_base_dir)

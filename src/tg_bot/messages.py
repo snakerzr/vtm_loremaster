@@ -5,15 +5,15 @@ PARADOX_LEGAL_NOTICE = (
 )
 
 START_TEXT = (
-    "Приветствую!\n\n"
-    "Я — Вампирский Рассказчик. Помогу с правилами и лором "
-    "Vampire: The Masquerade V5: задай вопрос — поищу ответ в базе знаний.\n\n"
-    "Справка: /about"
+    "Welcome!\n\n"
+    "I am the Vampire Storyteller. I can help with Vampire: The Masquerade V5 "
+    "rules and lore — ask a question and I will look it up in the knowledge base.\n\n"
+    "Help: /about"
 )
 
 ABOUT_TEXT = (
-    "VTM Loremaster — демо multi-agent системы на LangGraph.\n\n"
-    "Создан поклонниками World of Darkness (Dark Pack). "
-    "Ответы справочные и не заменяют книги правил.\n\n"
+    "VTM Loremaster is a demo multi-agent system built with LangGraph.\n\n"
+    "Created by World of Darkness fans (Dark Pack). "
+    "Answers are for reference only and do not replace the rulebooks.\n\n"
     f"{PARADOX_LEGAL_NOTICE}"
 )

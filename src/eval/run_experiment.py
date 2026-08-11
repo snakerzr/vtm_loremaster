@@ -38,7 +38,7 @@ DESCRIPTION = f"eval_{config.LLM_MODEL}_temperature_{config.LLM_TEMPERATURE}_v2"
 async def main(langfuse: Langfuse) -> None:
     dataset = langfuse.get_dataset(DATASET)
     logger.info(
-        "Датасет %r: %d item(s), run=%r, model=%s",
+        "Dataset %r: %d item(s), run=%r, model=%s",
         DATASET,
         len(dataset.items),
         RUN_NAME,
@@ -48,7 +48,7 @@ async def main(langfuse: Langfuse) -> None:
     llm = ChatOpenAI(**LLM_KWARGS)
     judge_llm = ChatOpenAI(**JUDGE_LLM_KWARGS)
     logger.info(
-        "Граф собран, запуск эксперимента (concurrency=%d, judge=%s)...",
+        "Graph built; starting experiment (concurrency=%d, judge=%s)...",
         CONCURRENCY,
         JUDGE_LLM_KWARGS["model"],
     )
@@ -57,7 +57,7 @@ async def main(langfuse: Langfuse) -> None:
 
     async def agent_task(*, item, **kwargs) -> str:
         preview = (item.input or "")[:80].replace("\n", " ")
-        logger.info("[%s] вопрос: %s...", item.id, preview)
+        logger.info("[%s] question: %s...", item.id, preview)
         try:
             reply, trace_id = await runner.ask(
                 text=item.input,
@@ -65,11 +65,11 @@ async def main(langfuse: Langfuse) -> None:
                 session_id=f"eval-{item.id}",
             )
         except Exception:
-            logger.exception("[%s] ошибка графа", item.id)
+            logger.exception("[%s] graph error", item.id)
             raise
 
         logger.info(
-            "[%s] готово: %d симв., trace_id=%s",
+            "[%s] completed: %d chars, trace_id=%s",
             item.id,
             len(reply),
             trace_id or "—",

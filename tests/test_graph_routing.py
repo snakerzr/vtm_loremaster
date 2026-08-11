@@ -1,4 +1,4 @@
-"""Юнит-тесты условного ребра Router → эксперты/Synthesizer."""
+"""Unit tests for the Router → experts/Synthesizer conditional edge."""
 
 from src.agent.graph import MAX_ITERATIONS, make_route_to_next
 

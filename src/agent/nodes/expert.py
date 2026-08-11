@@ -16,23 +16,23 @@ logger = logging.getLogger(__name__)
 class ExtractedFacts(BaseModel):
     has_facts: bool = Field(
         description=(
-            "Установи в True, если найдена релевантная информация для ответа на вопрос. "
-            "Иначе False."
+            "Set to True if relevant information for answering the question was found. "
+            "Otherwise, set to False."
         )
     )
     facts: list[str] = Field(
-        description=("Список извлеченных сухих фактов. Оставь пустым, если has_facts=False."),
+        description=("List of extracted factual statements. Leave empty if has_facts=False."),
         default_factory=list,
     )
 
 
 def create_expert_node(expert_config: ExpertConfig):
     """
-    Создает узел эксперта, привязывая его к конкретному конфигу (expert_config).
+    Create an expert node bound to a specific configuration (expert_config).
     """
 
     async def expert_node(state: VTMState, config: RunnableConfig):
-        logger.debug("\n--- [ЭКСПЕРТ: %s] Начинает работу ---", expert_config.id)
+        logger.debug("\n--- [EXPERT: %s] Starting work ---", expert_config.id)
 
         llm = config["configurable"].get("llm")
         llm_with_tools = llm.bind_tools([expert_config.tool])
@@ -48,20 +48,20 @@ def create_expert_node(expert_config: ExpertConfig):
         )
         prompt = f"""{expert_config.system_prompt}
 
-Исходный вопрос игрока: {last_human_text(state["messages"])}
+Player's original question: {last_human_text(state["messages"])}
 
-Текущие факты на доске от других экспертов:
+Current facts on the blackboard from other experts:
 {facts_str}
 
-Твоя задача:
-Вызови инструмент `read_document`, чтобы прочитать нужные файлы.
-Затем на основе прочитанного выдели сухие факты.
-Никогда не выдумывай правила, бери их только из файлов!
+Your task:
+Call the `read_document` tool to read the relevant files.
+Then extract factual statements based on what you read.
+Never invent rules; use only information from the files!
 """
-        logger.debug("[%s] Запрос к LLM (выбор документа / tool_calls)...", expert_config.id)
+        logger.debug("[%s] Requesting LLM document selection / tool_calls...", expert_config.id)
         response = await llm_with_tools.ainvoke([SystemMessage(content=prompt)])
         logger.debug(
-            "[%s] Ответ первого шага: tool_calls=%s",
+            "[%s] First-step response: tool_calls=%s",
             expert_config.id,
             len(response.tool_calls) if response.tool_calls else 0,
         )
@@ -73,27 +73,27 @@ def create_expert_node(expert_config: ExpertConfig):
                 doc_id = tool_call["args"].get("document_id")
                 if not doc_id:
                     logger.warning(
-                        "[%s] Получен вызов инструмента без document_id: %s",
+                        "[%s] Received tool call without document_id: %s",
                         expert_config.id,
                         tool_call,
                     )
                     return None
 
-                logger.debug("[%s] Читает документ: %s", expert_config.id, doc_id)
+                logger.debug("[%s] Reading document: %s", expert_config.id, doc_id)
 
                 tool_result = await expert_config.tool.ainvoke(tool_call["args"])
 
                 analysis_prompt = (
-                    f"{prompt}\n\nТы только что прочитал документ '{doc_id}'. "
-                    f"Вот его содержимое:\n{tool_result}\n\n"
-                    "Выдели сухие факты для ответа на вопрос."
+                    f"{prompt}\n\nYou have just read the document '{doc_id}'. "
+                    f"Here is its content:\n{tool_result}\n\n"
+                    "Extract factual statements relevant to answering the question."
                 )
 
                 analysis_response = await structured_llm.ainvoke(
                     [SystemMessage(content=analysis_prompt)]
                 )
                 logger.debug(
-                    "[%s] Извлечение фактов из %s завершено. Найдено: %s",
+                    "[%s] Fact extraction from %s completed. Facts found: %s",
                     expert_config.id,
                     doc_id,
                     analysis_response.has_facts,
@@ -111,8 +111,8 @@ def create_expert_node(expert_config: ExpertConfig):
         else:
             if response.content.strip():
                 extract_prompt = (
-                    "Извлеки сухие факты из следующего текста, если они там есть. "
-                    f"Текст:\n{response.content}"
+                    "Extract factual statements from the following text, if any are present. "
+                    f"Text:\n{response.content}"
                 )
                 analysis_response = await structured_llm.ainvoke(
                     [SystemMessage(content=extract_prompt)]
@@ -133,7 +133,7 @@ def create_expert_node(expert_config: ExpertConfig):
 
         all_facts = [f for ev in bb_events for f in ev.get("facts", [])]
         logger.debug(
-            "[%s] Завершил работу. Найдено новых фактов: %d. Факты: %s",
+            "[%s] Finished work. New facts found: %d. Facts: %s",
             expert_config.id,
             len(all_facts),
             all_facts,

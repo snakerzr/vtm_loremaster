@@ -5,12 +5,12 @@ from src.agent.messages import last_human_text
 
 def test_returns_last_human_message():
     messages = [
-        HumanMessage(content="первый вопрос"),
-        AIMessage(content="ответ"),
-        HumanMessage(content="второй вопрос"),
-        AIMessage(content="ещё ответ"),
+        HumanMessage(content="first question"),
+        AIMessage(content="answer"),
+        HumanMessage(content="second question"),
+        AIMessage(content="another answer"),
     ]
-    assert last_human_text(messages) == "второй вопрос"
+    assert last_human_text(messages) == "second question"
 
 
 def test_raises_when_no_human_message():

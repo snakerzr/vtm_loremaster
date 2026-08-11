@@ -5,7 +5,7 @@ from src.telemetry.openrouter_langfuse_callback import OpenRouterLangfuseCallbac
 
 
 class AgentRunner:
-    """Фасад для удобного запуска графа агентов из любых интерфейсов."""
+    """Facade for running the agent graph from any interface."""
 
     def __init__(self, graph, llm):
         self.graph = graph
@@ -19,7 +19,7 @@ class AgentRunner:
         message_id: str | None = None,
     ) -> tuple[str, str | None]:
         """
-        Запускает граф и возвращает готовый текст ответа и trace_id.
+        Run the graph and return the reply text and trace_id.
         """
         state: VTMState = {
             "messages": [HumanMessage(content=text)],

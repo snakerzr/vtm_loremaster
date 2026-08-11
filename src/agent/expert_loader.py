@@ -16,9 +16,8 @@ logger = logging.getLogger(__name__)
 
 def load_experts(knowledge_base_dir: str = DEFAULT_KB_DIR) -> list[ExpertConfig]:
     """
-    Обходит папки внутри базы знаний. Если в папке есть agent.md,
-    создает агента, генерирует для него список доступных файлов
-    и инструмент чтения.
+    Walk folders inside the knowledge base. If a folder contains agent.md,
+    create an expert, build its available-files list, and attach a read tool.
     """
     agents = []
     kb_path = Path(knowledge_base_dir).resolve()
@@ -36,7 +35,7 @@ def load_experts(knowledge_base_dir: str = DEFAULT_KB_DIR) -> list[ExpertConfig]
         }
 
         logger.info(
-            "[%s] Найдено файлов: %d. Пример: %s",
+            "[%s] Found files: %d. Sample: %s",
             folder.name,
             len(available_files),
             list(available_files.keys())[:3] if available_files else "[]",

@@ -14,10 +14,10 @@ _FENCED_CODE = re.compile(r"(```[\s\S]*?```)")
 
 def inject_paragraph_spacing_comments(markdown: str) -> str:
     """
-    Зачем: CommonMark-парсер на базе pyromark (внутри ``telegramify_markdown``) схлопывает
-    подряд идущие пустые строки, поэтому соседние абзацы в Telegram визуально слипаются.
-    Пустой HTML-комментарий между абзацами не виден в выводе, но не даёт парсеру убрать
-    разрыв — вертикальные отступы между абзацами сохраняются.
+    Why: the CommonMark parser based on pyromark (inside ``telegramify_markdown``)
+    collapses consecutive blank lines, so adjacent paragraphs visually stick together
+    in Telegram. An empty HTML comment between paragraphs is invisible in the output
+    but stops the parser from removing the break, preserving vertical spacing.
     """
 
     def inject(chunk: str) -> str:
@@ -36,7 +36,7 @@ async def send_text_chunks(
     *,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> None:
-    """``convert`` → (plain, entities); ``split_markdownv2`` режет и рендерит MDV2."""
+    """``convert`` → (plain, entities); ``split_markdownv2`` splits and renders MDV2."""
     if not text.strip():
         return
 

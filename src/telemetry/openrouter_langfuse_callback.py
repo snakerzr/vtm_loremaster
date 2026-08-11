@@ -6,9 +6,9 @@ from langfuse.langchain import CallbackHandler
 
 def parse_openrouter_llm_output(llm_output: dict[str, Any]) -> dict[str, Any]:
     """
-    Маппинг OpenRouter token_usage → Langfuse usage_details / cost_details.
+    Map OpenRouter token_usage → Langfuse usage_details / cost_details.
 
-    См. https://langfuse.com/docs/model-usage-and-cost
+    See https://langfuse.com/docs/model-usage-and-cost
     """
     token_usage = llm_output.get("token_usage") or {}
     if not token_usage:
@@ -90,7 +90,7 @@ def parse_openrouter_llm_output(llm_output: dict[str, Any]) -> dict[str, Any]:
 
 
 class OpenRouterLangfuseCallbackHandler(CallbackHandler):
-    """Langfuse CallbackHandler с ingest usage/cost из OpenRouter (включая кэш)."""
+    """Langfuse CallbackHandler that ingests OpenRouter usage/cost (including cache)."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

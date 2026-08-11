@@ -1,37 +1,37 @@
 # VTM Loremaster
 
-Telegram-бот «Вампирский Рассказчик» для ответов по правилам и лору **Vampire: The Masquerade V5**.
+A Telegram bot (**Vampire Storyteller**) that answers questions about **Vampire: The Masquerade V5** rules and lore.
 
-Вместо классического vector RAG используется **domain-routed multi-agent graph** (LangGraph): Router направляет запрос доменным экспертам, эксперты читают markdown из файловой базы знаний, факты складываются на blackboard, Synthesizer формирует финальный ответ.
+Instead of classic vector RAG, it uses a **domain-routed multi-agent graph** (LangGraph): a Router dispatches the question to domain experts, experts read Markdown from a file-based knowledge base, facts are written to a shared blackboard, and a Synthesizer produces the final answer.
 
-## Стек
+## Stack
 
 - Python 3.13+, [uv](https://docs.astral.sh/uv/)
 - LangGraph, LangChain, OpenRouter (Gemini)
-- Langfuse (трейсы, eval, feedback)
+- Langfuse (traces, eval, feedback)
 - aiogram 3
 
-## Быстрый старт
+## Quick start
 
 ```bash
 uv sync
 cp .env.example .env
-# заполните .env
+# fill in .env
 uv run -m src.main
 ```
 
-## Конфигурация (`.env`)
+## Configuration (`.env`)
 
-| Переменная | Описание |
+| Variable | Description |
 |---|---|
-| `TELEGRAM_BOT_TOKEN` | Токен Telegram-бота |
-| `OPENAI_API_KEY` | API-ключ OpenAI-совместимого провайдера (по умолчанию OpenRouter) |
-| `LLM_BASE_URL` | Endpoint (дефолт: `https://openrouter.ai/api/v1`) |
-| `LLM_MODEL` | Модель (дефолт: `google/gemini-3.1-flash-lite-preview`) |
-| `LLM_TEMPERATURE` | Temperature (дефолт: `0.0`) |
-| `LANGFUSE_*` | Ключи и URL Langfuse |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token |
+| `OPENAI_API_KEY` | API key for an OpenAI-compatible provider (default: OpenRouter) |
+| `LLM_BASE_URL` | Endpoint (default: `https://openrouter.ai/api/v1`) |
+| `LLM_MODEL` | Model (default: `google/gemini-3.1-flash-lite-preview`) |
+| `LLM_TEMPERATURE` | Temperature (default: `0.0`) |
+| `LANGFUSE_*` | Langfuse keys and base URL |
 
-## Структура
+## Layout
 
 ```
 src/
@@ -40,30 +40,34 @@ src/
   telemetry/   # OpenRouter → Langfuse usage/cost
   eval/        # Langfuse experiments
 data/
-  knowledge_base/   # Markdown KB по доменам
-  eval/             # Eval-датасет (JSONL)
+  knowledge_base/   # Markdown knowledge base by domain
+  eval/             # Eval dataset (JSONL)
 ```
 
 ## Eval
 
 ```bash
-# Загрузить датасет в Langfuse
+# Upload the local JSONL dataset to Langfuse
 uv run python -m src.eval.upload_dataset
 
-# Запустить эксперимент с агентным графом
+# Run the agent-graph experiment
 uv run python -m src.eval.run_experiment
 
-# RAG-бейзлайн (нужен extra rag)
+# RAG baseline (requires the rag extra)
 uv sync --extra rag
 uv run --extra rag python -m src.eval.run_rag_experiment
 ```
 
-## Тесты и pre-commit
+## Tests and pre-commit
 
 ```bash
 uv sync --extra dev
 uv run pytest
 
-# установить хуки (ruff, gitleaks и пр.)
+# install hooks (ruff, gitleaks, etc.)
 uv run pre-commit install
 ```
+
+## License and notices
+
+See [NOTICE.md](NOTICE.md) for Dark Pack / World of Darkness attribution and knowledge-base reuse limits.

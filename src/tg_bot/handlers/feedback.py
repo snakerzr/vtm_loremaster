@@ -38,7 +38,7 @@ async def handle_feedback_callback(
     callback: types.CallbackQuery,
     callback_data: FeedbackCallback,
 ) -> None:
-    """Inline-кнопки лайк/дизлайк к ответу (vote + langfuse trace_id)."""
+    """Inline like/dislike buttons on a reply (vote + Langfuse trace_id)."""
     value = 1.0 if callback_data.vote == 1 else 0.0
     trace_id = callback_data.trace_id
 
@@ -59,10 +59,10 @@ async def handle_feedback_callback(
         )
     except Exception:
         logger.exception("Langfuse create_score failed trace_id=%s", trace_id)
-        await callback.answer("Не удалось сохранить оценку.", show_alert=True)
+        await callback.answer("Could not save your feedback.", show_alert=True)
         return
 
-    await callback.answer("Спасибо за отзыв!")
+    await callback.answer("Thanks for the feedback!")
     try:
         await callback.message.edit_reply_markup(reply_markup=None)
     except Exception:

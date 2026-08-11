@@ -1,10 +1,11 @@
 """
-RAG-бейзлайн: тот же датасет Langfuse, но ответ через retrieval + один вызов LLM.
+RAG baseline: the same Langfuse dataset, with responses generated through
+retrieval and a single LLM call.
 
-Установка зависимостей:
+Install dependencies:
   uv sync --extra rag
 
-Запуск:
+Run:
   uv run --extra rag python -m src.eval.run_rag_experiment
 """
 
@@ -52,12 +53,12 @@ RAG_PROMPT = ChatPromptTemplate.from_messages(
     [
         (
             "system",
-            "Ты эксперт по правилам Vampire: The Masquerade V5. "
-            "Отвечай только на основе контекста из базы знаний. "
-            "Если данных недостаточно — скажи об этом прямо. "
-            "Отвечай на русском языке.",
+            "You are an expert on the rules of Vampire: The Masquerade V5. "
+            "Answer using only the context from the knowledge base. "
+            "If the available information is insufficient, say so explicitly. "
+            "Answer in English.",
         ),
-        ("human", "Контекст:\n{context}\n\nВопрос: {question}"),
+        ("human", "Context:\n{context}\n\nQuestion: {question}"),
     ]
 )
 
@@ -77,7 +78,7 @@ def build_vector_store(kb_dir: str) -> Chroma:
         chunk_overlap=CHUNK_OVERLAP,
     )
     chunks = splitter.split_documents(raw_docs)
-    logger.info("Индексация KB: %d файлов → %d чанков", len(raw_docs), len(chunks))
+    logger.info("Indexing KB: %d files → %d chunks", len(raw_docs), len(chunks))
 
     embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
     return Chroma.from_documents(chunks, embeddings, collection_name="vtm_rag_eval")
@@ -103,7 +104,7 @@ async def main(langfuse: Langfuse) -> None:
     async def agent_task(*, item, **kwargs) -> str:
         logger.info("[%s] RAG: %s...", item.id, item.input[:60])
         answer = await rag_answer(llm, retriever, item.input)
-        logger.info("[%s] ответ: %d симв.", item.id, len(answer))
+        logger.info("[%s] response: %d chars", item.id, len(answer))
         return answer
 
     result = dataset.run_experiment(

@@ -1,14 +1,15 @@
 """
-Фейковая LLM для тестов: скриптованные ответы вместо сети.
+Fake LLM for tests: scripted responses instead of network calls.
 
-Подменяет реальный ChatOpenAI в ``config["configurable"]["llm"]``, поэтому
-через неё можно прогонять и отдельные узлы, и весь скомпилированный граф.
+Replaces the real ChatOpenAI in ``config["configurable"]["llm"]``, so it can
+exercise both individual nodes and the entire compiled graph.
 
-Три очереди ответов — по типу вызова, который делает продакшен-код:
-- structured: словари, из которых строится инстанс схемы ``with_structured_output``
-  (схема роутера создаётся динамически, поэтому храним данные, а не объекты);
-- tool: ``AIMessage`` для ``llm.bind_tools(...).ainvoke(...)``;
-- chat: ``AIMessage`` для обычного ``llm.ainvoke(...)`` (синтезатор).
+Three response queues correspond to the call types used by production code:
+- structured: dictionaries used to build a ``with_structured_output`` schema
+  instance (the router schema is created dynamically, so data is stored instead
+  of objects);
+- tool: ``AIMessage`` for ``llm.bind_tools(...).ainvoke(...)``;
+- chat: ``AIMessage`` for regular ``llm.ainvoke(...)`` calls (the synthesizer).
 """
 
 from __future__ import annotations
@@ -25,14 +26,14 @@ class FakeLLM:
         self._chat: deque[AIMessage] = deque()
         self.prompts: list[str] = []
 
-    # --- скриптование ответов ---
+    # --- scripted responses ---
 
     def queue_structured(self, **data) -> FakeLLM:
         self._structured.append(data)
         return self
 
     def queue_tool_calls(self, *args_list: dict, content: str = "") -> FakeLLM:
-        """Ответ с tool_calls; каждый элемент — args вызова read_document."""
+        """Response with tool_calls; each item contains args for read_document."""
         calls = [
             {
                 "name": "read_document",
@@ -46,7 +47,7 @@ class FakeLLM:
         return self
 
     def queue_tool_text(self, content: str) -> FakeLLM:
-        """Ответ без tool_calls (эксперт ответил текстом или промолчал)."""
+        """Response without tool_calls (the expert replied with text or stayed silent)."""
         self._tool.append(AIMessage(content=content))
         return self
 
@@ -54,7 +55,7 @@ class FakeLLM:
         self._chat.append(AIMessage(content=content))
         return self
 
-    # --- интерфейс, который дергает продакшен-код ---
+    # --- interface invoked by production code ---
 
     def with_structured_output(self, schema, **kwargs):
         return _StructuredFake(self, schema)

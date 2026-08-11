@@ -2,20 +2,20 @@ from pathlib import Path
 
 import pytest
 
-BRUJAH_BODY = "# Brujah\nБрюха — клан бунтарей и идеалистов."
+BRUJAH_BODY = "# Brujah\nBrujah are a clan of rebels and idealists."
 
 AGENT_MD = """---
 agent_id: clans_expert
-display_name: Эксперт по кланам
-description: Знает всё о кланах VTM V5
-routing_rules: если вопрос касается кланов, их проклятий или компульсий
+display_name: Clans Expert
+description: Knows everything about VTM V5 clans
+routing_rules: if the question concerns clans, their Banes, or Compulsions
 ---
-Ты эксперт по кланам Vampire: The Masquerade V5."""
+You are an expert on Vampire: The Masquerade V5 clans."""
 
 
 @pytest.fixture
 def kb_dir(tmp_path: Path) -> str:
-    """Минимальная база знаний: одна папка clans с agent.md и одним документом."""
+    """Minimal knowledge base: one clans folder with agent.md and one document."""
     clans = tmp_path / "kb" / "clans"
     clans.mkdir(parents=True)
     (clans / "agent.md").write_text(AGENT_MD, encoding="utf-8")

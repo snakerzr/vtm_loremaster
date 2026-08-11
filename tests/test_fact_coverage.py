@@ -16,19 +16,19 @@ from tests.fakes import FakeLLM
 async def test_score_facts_returns_structured_result():
     llm = FakeLLM().queue_structured(
         facts=[
-            {"is_present": True, "reason": "есть"},
-            {"is_present": False, "reason": "нет"},
+            {"is_present": True, "reason": "present"},
+            {"is_present": False, "reason": "absent"},
         ]
     )
 
     result = await score_facts(
         llm,
-        "ответ",
-        ["факт 1", "факт 2"],
+        "answer",
+        ["fact 1", "fact 2"],
     )
 
     assert [fact.is_present for fact in result.facts] == [True, False]
-    assert result.facts[0].reason == "есть"
+    assert result.facts[0].reason == "present"
 
 
 def _item_result(*, evaluations: list[Evaluation]) -> ExperimentItemResult:
@@ -82,8 +82,8 @@ async def test_fact_coverage_evaluator_item_score():
     evaluator = make_fact_coverage_evaluator(llm)
 
     evaluation = await evaluator(
-        input="вопрос",
-        output="ответ",
+        input="question",
+        output="answer",
         expected_output=["f1", "f2", "f3"],
         metadata={},
     )

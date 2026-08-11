@@ -10,53 +10,53 @@ from src.agent.state import VTMState
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """Ты — Главный Мастер (Рассказчик) игры Vampire: The Masquerade V5.
-Твоя задача — проанализировать вопрос игрока и решить, кто из твоих экспертов должен найти правила в книгах.
+SYSTEM_PROMPT = """You are the lead Storyteller for Vampire: The Masquerade V5.
+Your task is to analyze the player's question and decide which of your experts should look up the rules in the books.
 
-Вопрос игрока: "{question}"
+Player's question: "{question}"
 
-Уже найденные факты от экспертов (на предыдущих шагах):
+Facts already found by experts in previous steps:
 {facts_text}
 
-Твои доступные эксперты:
+Available experts:
 {available_experts}
 
-ИНСТРУКЦИЯ:
-1. Прочитай вопрос и найденные факты.
-2. Если в фактах УЖЕ ЕСТЬ полная информация для ответа — верни пустой список [].
-3. Если нужной информации не хватает — верни список ID тех экспертов, к чьей зоне ответственности относится вопрос.
+INSTRUCTIONS:
+1. Read the question and the gathered facts.
+2. If the facts ALREADY CONTAIN all the information needed for an answer, return an empty list [].
+3. If information is missing, return a list of the IDs of the experts whose areas of responsibility cover the question.
 
-ЛОГИКА ВЫБОРА ЭКСПЕРТОВ (Важно):
+EXPERT SELECTION LOGIC (Important):
 {routing_rules_text}
 
-ПРИМЕРЫ (Кого вызывать):
-- Вопрос: "Сколько кубиков бросать на уклонение от выстрела?" -> ['mechanics_expert'] (базовая механика боя)
-- Вопрос: "Зачем Тореадорам нужно искусство и почему они могут впадать в транс?" -> ['clans_expert'] (описание клановой компульсии)
-- Вопрос: "Как работает способность 'Eyes of the Beast' из Анимализма?" -> ['disciplines_expert'] (чистое описание силы дисциплины)
-- Вопрос: "Может ли вампир с дисциплиной Fortitude поглощать аггравированный урон?" -> ['disciplines_expert', 'mechanics_expert'] (нужно знать описание Fortitude и общие правила аггравированного урона)
-- Вопрос: "Что будет, если я провалю Rouse Check при активации Celerity?" -> ['disciplines_expert', 'mechanics_expert'] (Celerity — это дисциплина, а Rouse Check — общая механика)
-- Вопрос: "Как работает кровавый критический успех (Messy Critical) у Тремеров при касте Ритуала?" -> ['clans_expert', 'disciplines_expert', 'mechanics_expert'] (Messy Critical — механика, Тремеры — клан, Ритуал — дисциплина)
-- Вопрос: "Могу ли я использовать Blood Surge, чтобы увеличить бросок Убеждения (Persuasion)?" -> ['mechanics_expert', 'skills_expert'] (Blood Surge и проверки навыков — это базовые правила)
-- Вопрос: "На каком уровне Доминирования доступна способность стирания памяти?" -> ['disciplines_expert'] (вопрос по структуре дисциплины)
-- Вопрос: "Какое клановое проклятье (Bane) у Бану Хаким и как оно влияет на питание?" -> ['clans_expert', 'mechanics_expert'] (Bane — это кланы, а механика питания/голода — это правила)
-- Вопрос: "Какие амальгамы можно взять, если у меня есть Protean и Dominate?" -> ['disciplines_expert'] (Амальгамы — это механика дисциплин)
-- Вопрос: "Что такое Диаблери и почему оно запрещено?" -> ['lore_expert']
-- Вопрос: "Кто такой Каин в мифологии вампиров?" -> ['lore_expert']
-- Вопрос: "Чем Камарилья отличается от Движения Анархов?" -> ['factions_expert']
-- Вопрос: "Как Вторая Инквизиция выслеживает вампиров?" -> ['factions_expert']
-- Вопрос: "Для чего используется атрибут Wits?" -> ['attributes_expert']"""
+EXAMPLES (Which experts to call):
+- Question: "How many dice do I roll to dodge a gunshot?" -> ['mechanics_expert'] (basic combat mechanics)
+- Question: "Why do Toreador need art, and why can they fall into a trance?" -> ['clans_expert'] (description of a clan Compulsion)
+- Question: "How does the Animalism power 'Eyes of the Beast' work?" -> ['disciplines_expert'] (a straightforward Discipline power description)
+- Question: "Can a vampire with Fortitude absorb Aggravated damage?" -> ['disciplines_expert', 'mechanics_expert'] (requires both the Fortitude description and the general rules for Aggravated damage)
+- Question: "What happens if I fail a Rouse Check when activating Celerity?" -> ['disciplines_expert', 'mechanics_expert'] (Celerity is a Discipline, while a Rouse Check is a general mechanic)
+- Question: "How does a Messy Critical work for a Tremere casting a Ritual?" -> ['clans_expert', 'disciplines_expert', 'mechanics_expert'] (Messy Critical is a mechanic, Tremere is a clan, and a Ritual is part of a Discipline)
+- Question: "Can I use Blood Surge to increase a Persuasion roll?" -> ['mechanics_expert', 'skills_expert'] (Blood Surge and Skill tests are core rules)
+- Question: "At what Dominate level is the memory-erasing power available?" -> ['disciplines_expert'] (a question about Discipline structure)
+- Question: "What is the Banu Haqim Bane, and how does it affect feeding and Hunger?" -> ['clans_expert', 'mechanics_expert'] (the Bane belongs to the clan, while feeding and Hunger are game mechanics)
+- Question: "Which Amalgams can I take if I have Protean and Dominate?" -> ['disciplines_expert'] (Amalgams are a Discipline mechanic)
+- Question: "What is Diablerie, and why is it forbidden?" -> ['lore_expert']
+- Question: "Who is Caine in vampire mythology?" -> ['lore_expert']
+- Question: "How does the Camarilla differ from the Anarch Movement?" -> ['factions_expert']
+- Question: "How does the Second Inquisition track vampires?" -> ['factions_expert']
+- Question: "What is the Wits Attribute used for?" -> ['attributes_expert']"""
 
 
 def get_router_schema(agent_ids: list[str]) -> type[BaseModel]:
     """
-    Фабрика, которая возвращает динамический класс Pydantic для Роутера.
-    В описание поля (description) подставляются доступные ID агентов,
-    чтобы LLM знала, из чего выбирать.
+    Return a dynamic Pydantic class for the router.
+    The field description includes the available agent IDs so the LLM knows
+    which options it can choose from.
     """
     dynamic_description = (
-        f"Список ID экспертов, которых нужно позвать. "
-        f"Доступные варианты (выбирай строго из них): {agent_ids}. "
-        f"Верни пустой список [], если собрано достаточно фактов."
+        f"List of expert IDs to call. "
+        f"Available options (choose strictly from these): {agent_ids}. "
+        f"Return an empty list [] if enough facts have been gathered."
     )
 
     DynamicRouterDecision = create_model(
@@ -69,20 +69,20 @@ def get_router_schema(agent_ids: list[str]) -> type[BaseModel]:
 
 def create_router_node(agents: list):
     """
-    Создает узел роутера.
+    Create the router node.
     """
     agent_ids = [a.id for a in agents]
 
     RouterDecisionSchema = get_router_schema(agent_ids)
 
-    rules_text = "\n".join([f"- Вызывай '{a.id}', {a.routing_rules}" for a in agents])
+    rules_text = "\n".join([f"- Call '{a.id}', {a.routing_rules}" for a in agents])
 
     async def router_node(state: VTMState, config: RunnableConfig):
         llm = config["configurable"].get("llm")
 
         question = last_human_text(state["messages"])
         facts = facts_from_blackboard(state.get("blackboard", []))
-        facts_text = "\n".join(facts) if facts else "Пока не собрано ни одного факта."
+        facts_text = "\n".join(facts) if facts else "No facts have been gathered yet."
 
         system_prompt = SYSTEM_PROMPT.format(
             question=question,
@@ -99,7 +99,7 @@ def create_router_node(agents: list):
 
         decision = await structured_llm.ainvoke([SystemMessage(content=system_prompt)])
 
-        logger.debug(f"[РОУТЕР] Решение: вызвать {decision.next_agents}")
+        logger.debug(f"[ROUTER] Decision: call {decision.next_agents}")
 
         current_iter = state.get("iteration_count", 0)
         return {

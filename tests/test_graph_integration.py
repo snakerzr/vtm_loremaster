@@ -1,8 +1,8 @@
 """
-Сквозные тесты скомпилированного графа: Router → эксперт → Router → Synthesizer.
+End-to-end tests of the compiled graph: Router → expert → Router → Synthesizer.
 
-LLM фейковая (скриптованные ответы), всё остальное настоящее:
-загрузка экспертов, инструмент чтения, редуктор blackboard, условные рёбра.
+The LLM is fake (scripted responses), while everything else is real:
+expert loading, the reading tool, the blackboard reducer, and conditional edges.
 """
 
 from langchain_core.messages import HumanMessage
@@ -24,29 +24,31 @@ async def test_full_loop_router_expert_synthesizer(kb_dir):
     graph = build_vtm_graph(kb_dir)
     llm = (
         FakeLLM()
-        # 1. Роутер: зови эксперта по кланам
+        # 1. Router: call the clans expert
         .queue_structured(next_agents=["clans_expert"])
-        # 2. Эксперт: читает brujah.md и извлекает факт
+        # 2. Expert: read brujah.md and extract a fact
         .queue_tool_calls({"document_id": "clans_brujah"})
-        .queue_structured(has_facts=True, facts=["Брюха — клан бунтарей."])
-        # 3. Роутер: фактов достаточно
+        .queue_structured(has_facts=True, facts=["Brujah are a clan of rebels."])
+        # 3. Router: enough facts have been gathered
         .queue_structured(next_agents=[])
-        # 4. Синтезатор: финальный ответ
-        .queue_chat("Брюха — клан бунтарей и идеалистов.")
+        # 4. Synthesizer: produce the final answer
+        .queue_chat("Brujah are a clan of rebels and idealists.")
     )
 
-    result = await graph.ainvoke(_initial_state("Кто такие Брюха?"), {"configurable": {"llm": llm}})
+    result = await graph.ainvoke(
+        _initial_state("Who are the Brujah?"), {"configurable": {"llm": llm}}
+    )
 
-    assert result["messages"][-1].content == "Брюха — клан бунтарей и идеалистов."
+    assert result["messages"][-1].content == "Brujah are a clan of rebels and idealists."
     assert result["iteration_count"] == 2
 
     (slice_,) = result["blackboard"]
     assert slice_["expert_id"] == "clans_expert"
-    assert slice_["events"][0]["facts"] == ["Брюха — клан бунтарей."]
+    assert slice_["events"][0]["facts"] == ["Brujah are a clan of rebels."]
 
-    # Факт эксперта дошёл и до второго вызова роутера, и до синтезатора
-    assert "Брюха — клан бунтарей." in llm.prompts[-2]
-    assert "Брюха — клан бунтарей." in llm.prompts[-1]
+    # The expert fact reached both the second router call and the synthesizer
+    assert "Brujah are a clan of rebels." in llm.prompts[-2]
+    assert "Brujah are a clan of rebels." in llm.prompts[-1]
 
 
 async def test_router_can_go_straight_to_synthesizer(kb_dir):
@@ -54,14 +56,17 @@ async def test_router_can_go_straight_to_synthesizer(kb_dir):
     llm = (
         FakeLLM()
         .queue_structured(next_agents=[])
-        .queue_chat("Я могу отвечать только на вопросы по VTM V5.")
+        .queue_chat("I can only answer questions about Vampire: The Masquerade V5 lore and rules.")
     )
 
     result = await graph.ainvoke(
-        _initial_state("Какая погода в Москве?"), {"configurable": {"llm": llm}}
+        _initial_state("What is the weather in London?"), {"configurable": {"llm": llm}}
     )
 
-    assert result["messages"][-1].content == "Я могу отвечать только на вопросы по VTM V5."
+    assert (
+        result["messages"][-1].content
+        == "I can only answer questions about Vampire: The Masquerade V5 lore and rules."
+    )
     assert result["blackboard"] == []
     assert result["iteration_count"] == 1
 
@@ -71,10 +76,12 @@ async def test_hallucinated_expert_id_falls_back_to_synthesizer(kb_dir):
     llm = (
         FakeLLM()
         .queue_structured(next_agents=["nonexistent_expert"])
-        .queue_chat("В правилах нет точной информации об этом.")
+        .queue_chat("The rules provide no exact information about this.")
     )
 
-    result = await graph.ainvoke(_initial_state("Вопрос в никуда"), {"configurable": {"llm": llm}})
+    result = await graph.ainvoke(
+        _initial_state("A question with no answer"), {"configurable": {"llm": llm}}
+    )
 
-    assert result["messages"][-1].content == "В правилах нет точной информации об этом."
+    assert result["messages"][-1].content == "The rules provide no exact information about this."
     assert result["blackboard"] == []

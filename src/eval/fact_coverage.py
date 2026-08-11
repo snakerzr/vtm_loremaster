@@ -1,4 +1,4 @@
-"""LLM-judge: покрытие ожидаемых фактов в ответе (Langfuse evaluator)."""
+"""LLM judge for expected-fact coverage in responses (Langfuse evaluator)."""
 
 from __future__ import annotations
 
@@ -26,8 +26,10 @@ JUDGE_PROMPT_VERSION = "v1"
 
 
 class FactCheck(BaseModel):
-    is_present: bool = Field(description="Присутствует ли этот ожидаемый факт в ответе по смыслу?")
-    reason: str = Field(description="Краткое объяснение")
+    is_present: bool = Field(
+        description="Whether the response conveys the meaning of this expected fact"
+    )
+    reason: str = Field(description="Brief explanation")
 
 
 class CoverageResult(BaseModel):
@@ -45,13 +47,13 @@ async def score_facts(
         return CoverageResult(facts=[])
 
     prompt = (
-        "Тебе даны текст ответа и список ожидаемых фактов.\n"
-        "Для каждого ожидаемого факта определи, присутствует ли он в ответе "
-        "по смыслу.\n"
-        "Не придирайся к точным формулировкам, оценивай суть.\n"
-        "Верни ровно столько оценок, сколько ожидаемых фактов.\n\n"
-        f"Текст ответа:\n{output_text}\n\n"
-        "Ожидаемые факты:\n"
+        "You are given a response and a list of expected facts.\n"
+        "For each expected fact, determine whether the response conveys its "
+        "meaning.\n"
+        "Do not require exact wording; evaluate the underlying meaning.\n"
+        "Return exactly one assessment for each expected fact.\n\n"
+        f"Response:\n{output_text}\n\n"
+        "Expected facts:\n"
     )
     for index, fact in enumerate(expected_facts, start=1):
         prompt += f"{index}. {fact}\n"
@@ -114,7 +116,7 @@ def make_fact_coverage_evaluator(judge_llm) -> Callable[..., Any]:
             return Evaluation(
                 name="fact_coverage",
                 value=1.0,
-                comment="Нет ожидаемых фактов",
+                comment="No expected facts",
                 metadata={"fact_hits": 0, "fact_total": 0},
             )
 

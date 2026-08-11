@@ -1,12 +1,12 @@
 """
-Пакет ИИ-агента Vampire Storyteller.
+Vampire Storyteller AI agent package.
 
-Реализует многоагентный граф (LangGraph) для поиска и синтеза правил игры
-Vampire: The Masquerade V5.
+Implements a multi-agent LangGraph for looking up and synthesizing
+Vampire: The Masquerade V5 rules.
 
-Основные компоненты:
-- build_vtm_graph: Функция сборки графа (Роутер -> Эксперты -> Синтезатор).
-- AgentRunner: Фасад для запуска сессий диалога с сохранением контекста и телеметрии.
+Main components:
+- build_vtm_graph: Builds the graph (Router -> Experts -> Synthesizer).
+- AgentRunner: Facade for running dialog sessions with context and telemetry.
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ router = Router(name="chat_router")
 async def handle_user_question(message: types.Message, agent_runner: AgentRunner):
     text = (message.text or "").strip()
     if not text:
-        await message.answer("Напишите вопрос текстом.")
+        await message.answer("Please send your question as text.")
         return
 
     try:
@@ -33,9 +33,9 @@ async def handle_user_question(message: types.Message, agent_runner: AgentRunner
 
     except Exception:
         logger.exception(
-            "Ошибка обработки вопроса user_id=%s chat_id=%s",
+            "Failed to handle question user_id=%s chat_id=%s",
             message.from_user.id,
             message.chat.id,
         )
-        error_msg = "Произошла ошибка при обращении к Рассказчику. Попробуйте позже."
+        error_msg = "Something went wrong while contacting the Storyteller. Please try again later."
         await message.answer(error_msg, parse_mode=None)

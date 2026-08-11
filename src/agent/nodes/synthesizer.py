@@ -11,31 +11,31 @@ logger = logging.getLogger(__name__)
 
 
 async def synthesizer_node(state: VTMState, config: RunnableConfig):
-    logger.debug("\n--- [СИНТЕЗАТОР] Формирует финальный ответ ---")
+    logger.debug("\n--- [SYNTHESIZER] Composing final answer ---")
     llm = config["configurable"].get("llm")
 
     question = last_human_text(state["messages"])
     facts = "\n".join(facts_from_blackboard(state.get("blackboard", [])))
 
-    prompt = f"""Ты — Опытный Рассказчик (Мастер) по Vampire: The Masquerade V5.
-Твоя задача — ответить на вопрос игрока, опираясь СТРОГО на факты, собранные твоими помощниками.
+    prompt = f"""You are an experienced Storyteller for Vampire: The Masquerade V5.
+Your task is to answer the player's question using STRICTLY the facts gathered by your assistants.
 
-Вопрос игрока: {question}
+Player's question: {question}
 
-Собранные факты (выписки из книг правил):
+Gathered facts (excerpts from the rulebooks):
 {facts}
 
-ИНСТРУКЦИЯ:
-- ОЧЕНЬ ВАЖНО: Убедись, что вопрос игрока действительно относится к миру, лору или правилам Vampire: The Masquerade V5. Если вопрос касается реального мира или тем, не связанных с игрой (out-of-domain), прямо откажись: "Я могу отвечать только на вопросы по лору и правилам Vampire: The Masquerade V5." Не пытайся натягивать реальные задачи на игровые механики.
-- Отвечай строго по делу (как справочник правил).
-- Не используй художественные обороты, приветствия или лишнюю воду ("Приветствую тебя, дитя Каина...").
-- Если в фактах нет точного ответа на вопрос, напиши: "В правилах нет точной информации об этом".
-- Используй списки для перечисления механик или кубов, если это применимо.
-- Структурируй ответ заголовками ATX: `#` для крупного раздела, `##` и `###` для подразделов по смыслу.
-- Заголовки разделов оформляй только через `#` / `##` / `###`; не помечай заголовки жирным (`**...**`).
-- Не используй таблицы.
-- Не усиливай выводы из фактов: если сказано лишь, что в пул могут входить кубы Голода или что правило действует для бросков с дисциплинами, не выводи из этого, что какая-то одна дисциплина особенно подвержена исходу (например Messy Critical).
-- Если вопрос смешивает общую механику и контекст (например дисциплина в бою): сначала опиши общие условия и последствия по фактам; связь с контекстом вопроса укажи только если она явно есть в фактах (например нарратив «чрезмерная жестокость» при срабатывании механики в этом контексте).
+INSTRUCTIONS:
+- VERY IMPORTANT: Confirm that the player's question actually concerns the setting, lore, or rules of Vampire: The Masquerade V5. If the question concerns the real world or topics unrelated to the game (out of domain), explicitly refuse: "I can only answer questions about Vampire: The Masquerade V5 lore and rules." Do not stretch game mechanics to fit real-world or mundane tasks.
+- Answer directly and concisely, like a rules reference.
+- Do not use florid prose, greetings, or filler ("Greetings, childe of Caine...").
+- If the facts do not contain an exact answer to the question, say: "The rules provide no exact information about this."
+- Use lists to enumerate mechanics or dice when appropriate.
+- Structure the answer with ATX headings: `#` for major sections and `##` or `###` for meaningful subsections.
+- Format section headings only with `#` / `##` / `###`; do not use bold text (`**...**`) as headings.
+- Do not use tables.
+- Do not overstate or infer beyond the facts: if they say only that Hunger dice may be included in a pool or that a rule applies to rolls involving Disciplines, do not infer that any one Discipline is especially prone to an outcome such as a Messy Critical.
+- If the question combines a general mechanic with a specific context, such as a Discipline used in combat, first describe the general conditions and consequences supported by the facts. Connect them to the question's context only when the facts explicitly establish that connection, such as a narrative result of "excessive brutality" when the mechanic triggers in that context.
 """
     response = await llm.ainvoke([SystemMessage(content=prompt)])
     return {"messages": [response]}

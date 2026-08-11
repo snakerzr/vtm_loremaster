@@ -1,8 +1,8 @@
 """
-Скрипт для загрузки локального JSONL-датасета в Langfuse.
+Upload a local JSONL dataset to Langfuse.
 
-Все настройки задаются через константы в начале файла.
-Использование:
+All settings are defined as constants at the beginning of the file.
+Usage:
   uv run python -m src.eval.upload_dataset
 """
 
@@ -16,20 +16,20 @@ from pathlib import Path
 from langfuse import Langfuse
 from src.config import config
 
-# Настройки датасета
+# Dataset settings
 FILE_PATH = Path("data/eval/eval_dataset.jsonl")
 DATASET_NAME = "vtm_loremaster_eval"
-DESCRIPTION = "Оценочный датасет для VTM Loremaster"
+DESCRIPTION = "Evaluation dataset for VTM Loremaster"
 
-# Настройка логирования
+# Logging configuration
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
 def load_dataset_items(file_path: Path) -> list[dict]:
-    """Загружает элементы датасета из JSONL файла."""
+    """Load dataset items from a JSONL file."""
     if not file_path.is_file():
-        raise FileNotFoundError(f"Файл не найден: {file_path}")
+        raise FileNotFoundError(f"File not found: {file_path}")
 
     items = []
     with open(file_path, encoding="utf-8") as f:
@@ -40,13 +40,11 @@ def load_dataset_items(file_path: Path) -> list[dict]:
             try:
                 item = json.loads(line)
                 if "input" not in item and "question" not in item:
-                    logger.warning(
-                        f"Строка {line_num} пропущена: отсутствует поле 'input' или 'question'"
-                    )
+                    logger.warning(f"Skipping line {line_num}: missing 'input' or 'question' field")
                     continue
                 items.append(item)
             except json.JSONDecodeError as e:
-                logger.error(f"Ошибка декодирования JSON в строке {line_num}: {e}")
+                logger.error(f"JSON decoding error on line {line_num}: {e}")
                 raise
 
     return items
@@ -57,47 +55,47 @@ def upload_to_langfuse(
     dataset_name: str,
     description: str | None = None,
 ) -> None:
-    """Загружает элементы датасета в Langfuse."""
-    # Загружаем элементы из файла
+    """Upload dataset items to Langfuse."""
+    # Load items from the file
     items = load_dataset_items(file_path)
-    logger.info(f"Загружено {len(items)} элементов из файла {file_path}")
+    logger.info(f"Loaded {len(items)} items from {file_path}")
 
-    # Инициализируем клиент Langfuse
-    logger.info("Подключение к Langfuse...")
+    # Initialize the Langfuse client
+    logger.info("Connecting to Langfuse...")
     langfuse = Langfuse(
         public_key=config.LANGFUSE_PUBLIC_KEY.get_secret_value(),
         secret_key=config.LANGFUSE_SECRET_KEY.get_secret_value(),
         base_url=config.LANGFUSE_BASE_URL.strip(),
     )
 
-    # Проверяем аутентификацию
+    # Verify authentication
     if not langfuse.auth_check():
-        logger.error("Ошибка аутентификации в Langfuse. Проверьте ключи в файле .env.")
+        logger.error("Langfuse authentication failed. Check the keys in the .env file.")
         sys.exit(1)
-    logger.info("Успешная аутентификация в Langfuse!")
+    logger.info("Successfully authenticated with Langfuse.")
 
-    # Создаем или получаем датасет
-    logger.info(f"Создание/получение датасета '{dataset_name}'...")
+    # Create or retrieve the dataset
+    logger.info(f"Creating or retrieving dataset '{dataset_name}'...")
     langfuse.create_dataset(
         name=dataset_name,
-        description=description or f"Загружено из файла {file_path.name}",
+        description=description or f"Uploaded from {file_path.name}",
         metadata={"source_file": file_path.name},
     )
 
-    # Загружаем элементы
-    logger.info(f"Начало загрузки элементов в датасет '{dataset_name}'...")
+    # Upload items
+    logger.info(f"Uploading items to dataset '{dataset_name}'...")
     uploaded_count = 0
 
     for idx, item in enumerate(items, 1):
         item_id = item.get("id")
-        # Если ID нет в файле, генерируем на основе индекса
+        # If the file does not provide an ID, generate one from the index
         if not item_id:
             item_id = f"item_{idx}"
 
         question = (item.get("input") or item.get("question") or "").strip()
         expected_facts = item.get("expected_output") or item.get("expected_facts") or []
 
-        # Собираем метаданные (все поля, кроме основных)
+        # Collect metadata (all fields except the primary fields)
         if "metadata" in item and isinstance(item["metadata"], dict):
             metadata = item["metadata"]
         else:
@@ -108,7 +106,7 @@ def upload_to_langfuse(
             }
 
         try:
-            # create_dataset_item делает upsert, если передан id
+            # create_dataset_item performs an upsert when an ID is provided
             langfuse.create_dataset_item(
                 dataset_name=dataset_name,
                 id=item_id,
@@ -118,13 +116,13 @@ def upload_to_langfuse(
             )
             uploaded_count += 1
             if idx % 10 == 0 or idx == len(items):
-                logger.info(f"Прогресс: {idx}/{len(items)} элементов обработано")
+                logger.info(f"Progress: {idx}/{len(items)} items processed")
         except Exception as e:
-            logger.error(f"Ошибка при загрузке элемента {item_id}: {e}")
+            logger.error(f"Error uploading item {item_id}: {e}")
 
-    # Принудительно отправляем все события
+    # Flush all pending events
     langfuse.flush()
-    logger.info(f"Успешно загружено/обновлено элементов: {uploaded_count} из {len(items)}")
+    logger.info(f"Successfully uploaded or updated {uploaded_count} of {len(items)} items")
 
 
 def main() -> None:
@@ -135,7 +133,7 @@ def main() -> None:
             description=DESCRIPTION,
         )
     except Exception as e:
-        logger.error(f"Произошла ошибка во время выполнения скрипта: {e}")
+        logger.error(f"An error occurred while running the script: {e}")
         sys.exit(1)
 
 
