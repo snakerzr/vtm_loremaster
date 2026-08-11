@@ -20,6 +20,15 @@ cp .env.example .env
 uv run -m src.main
 ```
 
+**LLM:** [OpenRouter](https://openrouter.ai/) is the preferred provider. The bot is
+wired for an OpenAI-compatible API, but we rely on OpenRouter’s usage/cost payload
+to record spend in Langfuse — other providers may work for answers, not for cost
+stats.
+
+**Observability / eval:** [Langfuse](https://langfuse.com/) is required for traces,
+Telegram feedback, and dataset experiments. A free cloud project (or self-host) is
+enough — create a project, copy the API keys into `LANGFUSE_*` in `.env`.
+
 ## Configuration (`.env`)
 
 | Variable | Description |
@@ -53,18 +62,22 @@ uv run python -m src.eval.upload_dataset
 # Run the agent-graph experiment
 uv run python -m src.eval.run_experiment
 
-# Hybrid RAG baseline (requires the rag extra)
-uv sync --extra rag
-uv run --extra rag python -m src.eval.run_rag_experiment
+# Hybrid RAG baseline (rag libs + torch accelerator extra)
+# GPU (CUDA 13.0):  uv sync --extra rag --extra cu130 --extra dev
+# CPU-only:         uv sync --extra rag --extra cpu --extra dev
+uv sync --extra rag --extra cu130 --extra dev
+uv run --extra rag --extra cu130 python -m src.eval.run_rag_experiment
 
 # Force rebuild of the persisted hybrid index (Chroma + BM25 under data/eval/rag_index/)
 # PowerShell: $env:RAG_FORCE_REBUILD=1
-RAG_FORCE_REBUILD=1 uv run --extra rag python -m src.eval.run_rag_experiment
+RAG_FORCE_REBUILD=1 uv run --extra rag --extra cu130 python -m src.eval.run_rag_experiment
 ```
 
 The RAG baseline is hybrid retrieval (multilingual-e5 dense + BM25 → RRF →
 cross-encoder rerank) under `src/eval/rag/`. The index persists to
-`data/eval/rag_index/` (gitignored).
+`data/eval/rag_index/` (gitignored). Local embedding/rerank models use CUDA
+when available (`RAG_TORCH_DEVICE=auto|cuda|cpu`). Torch backend is selected via
+extras (`cu130` vs `cpu`), not auto-detected by `uv sync`.
 
 ## Tests and pre-commit
 

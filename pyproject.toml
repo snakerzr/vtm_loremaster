@@ -26,6 +26,7 @@ dev = [
 local = [
     "httpx-socks>=0.11.0",
 ]
+# RAG libs without torch — pick an accelerator extra: cpu or cu130.
 rag = [
     "chromadb>=0.6.3",
     "langchain-chroma>=0.2.0",
@@ -34,6 +35,12 @@ rag = [
     "rank-bm25>=0.2.2",
     "sentence-transformers>=4.1.0",
 ]
+cpu = [
+    "torch>=2.6.0",
+]
+cu130 = [
+    "torch>=2.6.0",
+]
 parsing = [
     "beautifulsoup4>=4.14.3",
     "lxml>=6.0.2",
@@ -41,6 +48,30 @@ parsing = [
     "playwright>=1.58.0",
     "requests>=2.32.5",
 ]
+
+[tool.uv]
+conflicts = [
+    [
+        { extra = "cpu" },
+        { extra = "cu130" },
+    ],
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu130", extra = "cu130" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
 
 [tool.ruff]
 target-version = "py313"

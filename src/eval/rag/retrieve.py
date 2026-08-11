@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from langchain_core.documents import Document
 from sentence_transformers import CrossEncoder
 from src.eval.rag import config as rag_config
+from src.eval.rag.device import resolve_torch_device
 from src.eval.rag.index import HybridIndex
 
 logger = logging.getLogger(__name__)
@@ -78,12 +79,13 @@ class HybridRetriever:
         self.final_top_k = final_top_k
         self.rrf_k = rrf_k
         self.reranker_model = reranker_model
+        self.device = resolve_torch_device(rag_config.TORCH_DEVICE)
         self._reranker: CrossEncoder | None = None
 
     def _get_reranker(self) -> CrossEncoder:
         if self._reranker is None:
-            logger.info("Loading cross-encoder %s", self.reranker_model)
-            self._reranker = CrossEncoder(self.reranker_model)
+            logger.info("Loading cross-encoder %s on %s", self.reranker_model, self.device)
+            self._reranker = CrossEncoder(self.reranker_model, device=self.device)
         return self._reranker
 
     def retrieve(self, query: str, *, with_timings: bool = False) -> RetrievalResult:

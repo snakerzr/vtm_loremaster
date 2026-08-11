@@ -5,6 +5,7 @@ from __future__ import annotations
 from langchain_core.embeddings import Embeddings
 from langchain_huggingface import HuggingFaceEmbeddings
 from src.eval.rag import config as rag_config
+from src.eval.rag.device import resolve_torch_device
 
 
 class E5Embeddings(Embeddings):
@@ -19,12 +20,15 @@ class E5Embeddings(Embeddings):
         self,
         model_name: str = rag_config.EMBEDDING_MODEL,
         *,
+        device: str | None = None,
         encode_kwargs: dict | None = None,
     ) -> None:
         self.model_name = model_name
+        self.device = device or resolve_torch_device(rag_config.TORCH_DEVICE)
         kwargs = encode_kwargs or {"normalize_embeddings": True}
         self._inner = HuggingFaceEmbeddings(
             model_name=model_name,
+            model_kwargs={"device": self.device},
             encode_kwargs=kwargs,
             query_encode_kwargs=dict(kwargs),
         )

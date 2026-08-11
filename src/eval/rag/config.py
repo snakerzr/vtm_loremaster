@@ -7,6 +7,8 @@ from pathlib import Path
 # --- Embeddings / reranker ---
 EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+# auto | cuda | cpu  (override with env RAG_TORCH_DEVICE)
+TORCH_DEVICE = "auto"
 
 # --- Chunking ---
 # Target ~400–600 tokens. At ~4 chars/token for English Markdown, 2000 chars ≈ 500 tokens.
