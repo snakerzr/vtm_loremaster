@@ -92,7 +92,13 @@ async def main(langfuse: Langfuse) -> None:
             "judge_prompt_version": JUDGE_PROMPT_VERSION,
         },
     )
-    print(result.format())
+    try:
+        print(result.format())
+    except UnicodeEncodeError:
+        # Windows consoles (cp1252) choke on Langfuse emoji in result.format().
+        import sys
+
+        sys.stdout.buffer.write(result.format().encode("utf-8", errors="replace") + b"\n")
 
 
 if __name__ == "__main__":

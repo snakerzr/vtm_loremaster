@@ -10,6 +10,7 @@ from src.config import config
 from src.eval.rag import config as rag_config
 from src.eval.rag.index import HybridIndex, build_index
 from src.eval.rag.retrieve import HybridRetriever
+from src.telemetry.openrouter_langfuse_callback import OpenRouterLangfuseCallbackHandler
 
 logger = logging.getLogger(__name__)
 
@@ -68,8 +69,13 @@ class RagPipeline:
                 "I could not find relevant information in the knowledge base "
                 "to answer this question."
             )
+        # Same cost callback as AgentRunner: OpenRouter usage → Langfuse cost_details.
+        langfuse_cb = OpenRouterLangfuseCallbackHandler()
         chain = RAG_PROMPT | self.llm
-        response = await chain.ainvoke({"context": context, "question": question})
+        response = await chain.ainvoke(
+            {"context": context, "question": question},
+            config={"callbacks": [langfuse_cb]},
+        )
         text = str(response.content).strip()
         logger.debug(
             "RAG answer: %d chars (retrieve=%.0fms rerank=%.0fms)",

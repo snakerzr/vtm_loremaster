@@ -2,10 +2,11 @@
 Thin Langfuse runner for the hybrid RAG baseline.
 
 Install dependencies:
-  uv sync --extra rag
+  uv sync --extra rag --extra cu130
+  # or CPU: uv sync --extra rag --extra cpu
 
 Run:
-  uv run --extra rag python -m src.eval.run_rag_experiment
+  uv run --extra rag --extra cu130 python -m src.eval.run_rag_experiment
 
 Rebuild the persisted index:
   set RAG_FORCE_REBUILD=1  (or pass force_rebuild via env below)
@@ -84,7 +85,13 @@ async def main(langfuse: Langfuse) -> None:
             "judge_prompt_version": JUDGE_PROMPT_VERSION,
         },
     )
-    print(result.format())
+    try:
+        print(result.format())
+    except UnicodeEncodeError:
+        # Windows consoles (cp1252) choke on Langfuse emoji in result.format().
+        import sys
+
+        sys.stdout.buffer.write(result.format().encode("utf-8", errors="replace") + b"\n")
 
 
 if __name__ == "__main__":
