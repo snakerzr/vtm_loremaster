@@ -21,4 +21,4 @@ article/
 trash/
 .cursor/
 
-scripts/_run_with_ssh.py
+scripts/
