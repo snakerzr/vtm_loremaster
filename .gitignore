@@ -14,8 +14,9 @@ wheels/
 
 .env
 
-# Persisted hybrid RAG index (Chroma + BM25 sidecar); rebuild locally
-data/eval/rag_index/
+# Persisted hybrid RAG index (Chroma + BM25 sidecar) and local eval artifacts
+data/eval/*
+!data/eval/eval_dataset.jsonl
 
 article/
 trash/
