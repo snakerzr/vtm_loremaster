@@ -79,6 +79,15 @@ cross-encoder rerank) under `src/eval/rag/`. The index persists to
 when available (`RAG_TORCH_DEVICE=auto|cuda|cpu`). Torch backend is selected via
 extras (`cu130` vs `cpu`), not auto-detected by `uv sync`.
 
+### Results (`vtm_loremaster_eval_v2`, 40 questions / 101 facts)
+
+Evaluated with `google/gemini-3.1-flash-lite-preview` (`temperature=0.0`) as both generator and judge:
+
+| System | Mean `fact_coverage` | Mean latency | Mean cost / answer | Report |
+|---|---:|---:|---:|---|
+| **Domain-routed Multi-Agent** | **0.7312** | 6.35 s | $0.0062 | [AGENT_EXPERIMENT_RESULTS.md](AGENT_EXPERIMENT_RESULTS.md) |
+| **Hybrid RAG** (E5 + BM25 + RRF + rerank) | **0.6021** | 2.47 s | $0.0006 | [RAG_EXPERIMENT_RESULTS.md](RAG_EXPERIMENT_RESULTS.md) |
+
 ## Tests and pre-commit
 
 ```bash
